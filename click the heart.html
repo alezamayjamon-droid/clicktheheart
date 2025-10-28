@@ -1,0 +1,202 @@
+<!-- File: index.html -->
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Click the Heart</title>
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=EB+Garamond:ital,wght@0,400;0,500;0,600;1,400&family=Parisienne&display=swap" rel="stylesheet">
+  <style>
+    :root{ --bg1:#ffe1ea; --bg2:#ffd3e0; --ink:#5c3340; --paper:#fff; --shadow:rgba(0,0,0,.22); --accent:#e21b3c; --gold:#b08b57; }
+    *{box-sizing:border-box} html,body{height:100%}
+    body{ margin:0; color:var(--ink); background:radial-gradient(1200px 800px at 30% 20%, var(--bg1), var(--bg2) 70%); display:grid; place-items:center; min-height:100svh; -webkit-font-smoothing:antialiased; text-rendering:optimizeLegibility;}
+    .app{ position:relative; width:100%; height:100%; min-height:100svh; overflow:hidden; }
+    .hint{ position:absolute; left:50%; top:38%; transform:translate(-50%,-50%); font:500 20px "EB Garamond", Georgia, serif; color:#a56b75; opacity:.9; user-select:none; transition:opacity .35s;}
+    .heart{ position:absolute; left:50%; top:50%; transform:translate(-50%,-50%); width:64px; height:64px; border:0; background:transparent; cursor:pointer; z-index:10; padding:0; filter:drop-shadow(0 6px 10px rgba(0,0,0,.25)); animation:beat 1.6s ease-in-out infinite;}
+    .heart svg{width:100%; height:100%; display:block} .heart:focus-visible{ outline:3px solid #7a2236; outline-offset:4px; border-radius:12px;}
+    @keyframes beat{ 0%,20%,48%,100%{transform:translate(-50%,-50%) scale(1)} 10%,40%{transform:translate(-50%,-50%) scale(1.15)} }
+
+    .card{ position:absolute; left:50%; top:50%; transform:translate(-50%,-45%) scale(.96); width:min(92vw,720px); background:var(--paper); color:var(--ink); border-radius:16px; border:1px solid rgba(0,0,0,.06); box-shadow:0 24px 60px var(--shadow); padding:28px 32px 34px; opacity:0; pointer-events:none; transition:transform .45s cubic-bezier(.2,.8,.2,1), opacity .35s;}
+    .card{ background-image:url('data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%22300%22 height=%22300%22 viewBox=%220 0 300 300%22%3E%3Cfilter id=%22n%22%3E%3CfeTurbulence type=%22fractalNoise%22 baseFrequency=%220.8%22 numOctaves=%222%22 stitchTiles=%22stitch%22/%3E%3CfeColorMatrix type=%22saturate%22 values=%220%22/%3E%3CfeComponentTransfer%3E%3CfeFuncA type=%22table%22 tableValues=%220 0 0.13 0%22/%3E%3C/feComponentTransfer%3E%3C/filter%3E%3Crect width=%22100%25%22 height=%22100%25%22 filter=%22url(%23n)%22/%3E%3C/svg%3E'); background-blend-mode:multiply;}
+    .frame{ position:absolute; inset:10px; border-radius:14px; pointer-events:none; box-shadow:inset 0 0 0 1px rgba(176,139,87,.55), inset 0 0 0 6px rgba(176,139,87,.08); }
+    .date{ text-align:right; font: italic 500 16px/1 "EB Garamond", Georgia, serif; color:#8d5b4f; margin:0 0 12px; }
+    .salutation{ font: italic 600 20px/1.2 "EB Garamond", Georgia, serif; color:#8d5b4f; margin:2px 0 14px; }
+    .body{ font:400 19px/1.8 "EB Garamond", Georgia, serif; letter-spacing:.01em; hyphens:auto; }
+    .body p{ margin:.25rem 0 1rem; } .body p + p{ text-indent:1.25em; }
+    .closing{ margin-top:1.25rem; font:500 19px/1.8 "EB Garamond", Georgia, serif; }
+
+    .controls{ position:absolute; right:16px; top:16px; z-index:20; font:500 14px "EB Garamond", Georgia, serif; color:#7a2236; background:rgba(255,255,255,.7); backdrop-filter:blur(4px); border:1px solid rgba(0,0,0,.08); border-radius:999px; padding:6px 10px; display:flex; align-items:center; gap:8px; user-select:none; opacity:0; transform:translateY(-6px); pointer-events:none; transition:.25s;}
+    .app.open .controls{ opacity:1; transform:none; pointer-events:auto; }
+    .switch{ appearance:none; width:40px; height:22px; border-radius:999px; position:relative; outline:none; cursor:pointer; border:1px solid rgba(0,0,0,.2); background:#e9c5cf; }
+    .switch::after{ content:""; position:absolute; width:18px; height:18px; border-radius:50%; left:2px; top:1px; background:#fff; transition:.2s; box-shadow:0 1px 3px rgba(0,0,0,.2); }
+    .switch:checked{ background:#ff6b8a; } .switch:checked::after{ transform:translateX(18px); }
+
+    .app.open .card{ opacity:1; pointer-events:auto; transform:translate(-50%,-50%) scale(1); }
+    .app.open .hint{ opacity:0; }
+    .app.open .heart{ top:calc(50% + min(22vh,160px)); animation:none; }
+
+    .floaters{ position:absolute; inset:0; pointer-events:none; overflow:hidden; z-index:5; }
+    .floater{ position:absolute; bottom:-24px; width:18px; height:18px; opacity:0; transform:translateY(0) scale(1) rotate(0); animation:floatUp linear forwards; filter:drop-shadow(0 2px 4px rgba(0,0,0,.18)); }
+    .floater svg{ width:100%; height:100%; display:block; }
+    @keyframes floatUp{ 0%{opacity:0; transform:translateY(0) scale(.8)} 10%{opacity:1} 100%{opacity:0; transform:translateY(-110vh) scale(1.25)} }
+
+    .gate{ position:absolute; inset:0; display:grid; place-items:center; background:rgba(255,192,203,.35); backdrop-filter:blur(4px); opacity:0; pointer-events:none; transition:.25s ease; z-index:15; }
+    .app.gate-open .gate{ opacity:1; pointer-events:auto; }
+    .gate-card{ background:#fff; border:1px solid rgba(0,0,0,.08); border-radius:18px; padding:22px 20px 18px; width:min(90vw, 360px); box-shadow:0 16px 40px rgba(0,0,0,.18); text-align:center; }
+    .gate-title{ margin:0 0 10px; font:600 22px/1.2 "Playfair Display", Georgia, serif; color:#7a2236; letter-spacing:.02em; text-transform:none; }
+    .pin{ display:flex; justify-content:center; gap:10px; margin: 12px 0 12px; }
+    .pin input{ width:56px; height:56px; text-align:center; font:600 24px/1 "Playfair Display", Georgia, serif; border-radius:12px; border:1px solid rgba(0,0,0,.15); background:#fff6f8; color:#7a2236; }
+    .pin input:focus{ outline:3px solid #ffd1dc; border-color:#ff9bb3; }
+    .gate-btn{ margin-top:10px; border:none; background:#ff6b8a; color:#fff; font:600 16px/1 "EB Garamond", Georgia, serif; padding:10px 14px; border-radius:999px; cursor:pointer; box-shadow:0 6px 12px rgba(0,0,0,.18); }
+    .gate-btn:disabled{ opacity:.6; cursor:not-allowed; }
+    .hint-mini{ margin-top:10px; font:500 13px/1.2 "EB Garamond", Georgia, serif; color:#a56b75; opacity:.9; }
+    .shake{ animation:shake .35s ease; }
+    @keyframes shake{ 0%,100%{transform:translateX(0)} 25%{transform:translateX(-6px)} 75%{transform:translateX(6px)} }
+    @media print{ .heart,.hint,.controls,.floaters,.gate{ display:none } .card{ position:static; transform:none; opacity:1; box-shadow:none; margin:0 auto } }
+  </style>
+</head>
+<body>
+  <main class="app" id="app">
+    <p class="hint">Click the heart!</p>
+
+    <button id="heart" class="heart" aria-label="Open letter" aria-controls="letter" aria-expanded="false">
+      <svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg" role="img" aria-hidden="true">
+        <path fill="url(#g)" d="M47.5 6c-5 0-8.9 3.1-15.5 10.2C25.4 9.1 21.5 6 16.5 6 9.6 6 4 11.6 4 18.5 4 34 22.6 42.9 32 58c9.4-15.1 28-24 28-39.5C60 11.6 54.4 6 47.5 6z"/>
+        <defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff5576"/><stop offset=".6" stop-color="#e21b3c"/><stop offset="1" stop-color="#b10b24"/></linearGradient></defs>
+      </svg>
+    </button>
+
+    <article id="letter" class="card" role="dialog" aria-modal="true" aria-hidden="true">
+      <div class="frame" aria-hidden="true"></div>
+      <div class="date">10-28-2025</div>
+      <header><div class="salutation">Love,</div></header>
+      <section class="body">
+        <p>I don’t really know how to say this the right way, but maybe this is enough for now.</p>
+        <p>It’s been a while, and a lot has happened. But even after everything, part of me still hopes we can find our way back… slowly, no pressure.</p>
+        <p>I’ve had my share of doubts, fears, and days where I felt lost. But if there’s one thing I’m sure of, it’s this — I still choose you.</p>
+        <p>So maybe today can be another chance for us. And yes, I’m willing to take that risk with you again.</p>
+        <div class="closing">i love you always</div>
+      </section>
+    </article>
+
+    <div class="controls">
+      <label style="display:inline-flex;align-items:center;gap:8px;">
+        <input id="fxToggle" class="switch" type="checkbox" checked aria-label="Toggle floating hearts"> 💖 Floating hearts
+      </label>
+    </div>
+
+    <div class="floaters" id="floaters" aria-hidden="true"></div>
+
+    <div class="gate" id="gate" aria-hidden="true">
+      <div class="gate-card" role="dialog" aria-modal="true" aria-labelledby="gateTitle">
+        <h3 id="gateTitle" class="gate-title">enter our passcode (˶˃ ᵕ ˂˶)</h3>
+        <div id="pin" class="pin" aria-label="4 digit passcode">
+          <input type="password" inputmode="numeric" pattern="[0-9]*" maxlength="1" aria-label="Digit 1">
+          <input type="password" inputmode="numeric" pattern="[0-9]*" maxlength="1" aria-label="Digit 2">
+          <input type="password" inputmode="numeric" pattern="[0-9]*" maxlength="1" aria-label="Digit 3">
+          <input type="password" inputmode="numeric" pattern="[0-9]*" maxlength="1" aria-label="Digit 4">
+        </div>
+        <button id="unlock" class="gate-btn">Unlock</button>
+        <div id="gateHint" class="hint-mini" aria-live="polite"></div>
+      </div>
+    </div>
+  </main>
+
+  <script>
+    const app = document.getElementById('app');
+    const heart = document.getElementById('heart');
+    const letter = document.getElementById('letter');
+    const fxToggle = document.getElementById('fxToggle');
+    const floaters = document.getElementById('floaters');
+    const gate = document.getElementById('gate');
+    const pin = Array.from(document.querySelectorAll('#pin input'));
+    const unlockBtn = document.getElementById('unlock');
+    const gateHint = document.getElementById('gateHint');
+
+    const PASSCODE = "0428";
+    let fxTimer = null;
+    let unlocked = false;
+
+    function setOpen(open){
+      if (!unlocked && open) return openGate();
+      app.classList.toggle('open', open);
+      heart.setAttribute('aria-expanded', String(open));
+      letter.setAttribute('aria-hidden', String(!open));
+      heart.setAttribute('aria-label', open ? 'Close letter' : 'Open letter');
+      manageHearts();
+    }
+
+    function openGate(){
+      app.classList.add('gate-open');
+      gate.setAttribute('aria-hidden', 'false');
+      pin[0].focus();
+    }
+    function closeGate(){
+      app.classList.remove('gate-open');
+      gate.setAttribute('aria-hidden', 'true');
+      pin.forEach(i => i.value = '');
+      gateHint.textContent = '';
+    }
+
+    function manageHearts(){
+      const shouldRun = app.classList.contains('open') && fxToggle.checked;
+      if (shouldRun && !fxTimer) fxTimer = setInterval(spawnHeart, 380);
+      else if (!shouldRun && fxTimer) { clearInterval(fxTimer); fxTimer = null; }
+    }
+
+    function spawnHeart(){
+      const span = document.createElement('span');
+      span.className = 'floater';
+      const size = 14 + Math.random()*22;
+      const duration = 3.2 + Math.random()*2.2;
+      const startX = (window.innerWidth/2) + (Math.random()*240 - 120);
+      const hue = 345 + Math.random()*20;
+      span.style.left = Math.max(12, Math.min(window.innerWidth-12, startX)) + 'px';
+      span.style.width = span.style.height = size + 'px';
+      span.style.animationDuration = duration + 's';
+      span.style.transform += ` rotate(${Math.random()*40-20}deg)`;
+      span.innerHTML = `<svg viewBox="0 0 32 32" xmlns="http://www.w3.org/2000/svg"><path fill="hsl(${hue} 85% 55%)" d="M23.8 2.9c-2.7 0-4.8 1.7-8 5.2C12.6 4.6 10.5 2.9 7.8 2.9 4 2.9 1 5.9 1 9.7 1 17.2 9.6 21.5 15.8 31c6.2-9.5 14.8-13.8 14.8-21.3 0-3.8-3-6.8-6.8-6.8z"/></svg>`;
+      floaters.appendChild(span);
+      span.addEventListener('animationend', () => span.remove());
+    }
+
+    function readPin(){ return pin.map(i => i.value.replace(/\D/g,'')).join(''); }
+    function checkPin(){
+      const code = readPin();
+      if (code.length < 4) { gateHint.textContent = 'Enter all 4 digits.'; return; }
+      if (code === PASSCODE){
+        unlocked = true;
+        closeGate();
+        setOpen(true);
+      } else {
+        gateHint.textContent = 'Oops, try again ✨';
+        const card = gate.querySelector('.gate-card');
+        card.classList.remove('shake'); void card.offsetWidth; card.classList.add('shake');
+        pin.forEach(i => i.value = '');
+        pin[0].focus();
+      }
+    }
+
+    heart.addEventListener('click', () => setOpen(!app.classList.contains('open')));
+    document.addEventListener('keydown', e => {
+      if (e.key === 'Escape'){
+        if (app.classList.contains('gate-open')) closeGate();
+        else if (app.classList.contains('open')) setOpen(false);
+      }
+    });
+    fxToggle?.addEventListener('change', manageHearts);
+    unlockBtn.addEventListener('click', checkPin);
+    pin.forEach((input, idx) => {
+      input.addEventListener('input', e => {
+        e.target.value = e.target.value.replace(/\D/g,'').slice(0,1);
+        if (e.target.value && idx < pin.length-1) pin[idx+1].focus();
+      });
+      input.addEventListener('keydown', e => {
+        if (e.key === 'Backspace' && !e.target.value && idx > 0) pin[idx-1].focus();
+        if (e.key === 'Enter') checkPin();
+        if (e.key >= '0' && e.key <= '9' && e.target.value && idx < pin.length-1) pin[idx+1].focus();
+      });
+    });
+  </script>
+</body>
+</html>
